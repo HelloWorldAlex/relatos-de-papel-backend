@@ -1,0 +1,31 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: CLOUD-GATEWAY
+  cloud:
+    gateway:
+      routes:
+        - id: catalogue-route
+          uri: lb://MS-BOOKS-CATALOGUE
+          predicates:
+            - Path=/api/v1/catalogue/**
+          filters:
+            - StripPrefix=3
+
+        - id: payments-route
+          uri: lb://MS-BOOKS-PAYMENTS
+          predicates:
+            - Path=/api/v1/payments/**
+          filters:
+            - StripPrefix=3
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://localhost:8080/eureka/
+  instance:
+    hostname: localhost
+
+spring.cloud.inetutils.preferred-networks: 127.0.0.1
