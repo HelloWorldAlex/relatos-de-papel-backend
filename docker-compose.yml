@@ -1,0 +1,93 @@
+version: '3.8'
+
+services:
+  # Eureka Discovery Service
+  eureka-server:
+    build:
+      context: ./eureka-server
+      dockerfile: Dockerfile
+    ports:
+      - "8761:8761"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+    networks:
+      - backend-network
+
+  # Cloud Gateway (API Gateway)
+  cloud-gateway:
+    build:
+      context: ./cloud-gateway
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - SPRING_PROFILES_ACTIVE=docker
+    depends_on:
+      - eureka-server
+    networks:
+      - backend-network
+
+  # Books Catalogue Microservice
+  ms-books-catalogue:
+    build:
+      context: ./ms-books-catalogue
+      dockerfile: Dockerfile
+    ports:
+      - "8081:8081"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - SPRING_PROFILES_ACTIVE=docker
+      - SERVER_PORT=8081
+    depends_on:
+      - eureka-server
+    networks:
+      - backend-network
+
+  # Books Payments Microservice
+  ms-books-payments:
+    build:
+      context: ./ms-books-payments
+      dockerfile: Dockerfile
+    ports:
+      - "8082:8082"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - SPRING_PROFILES_ACTIVE=docker
+      - SERVER_PORT=8082
+    depends_on:
+      - eureka-server
+    networks:
+      - backend-network
+
+  # Frontend (React + Nginx)
+  frontend:
+    build:
+      context: ../relatos-de-papel-frontend
+      dockerfile: Dockerfile
+    ports:
+      - "80:80"
+    depends_on:
+      - cloud-gateway
+    networks:
+      - backend-network
+
+  # MySQL Database (optional for local testing)
+  mysql:
+    image: mysql:8.0
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=root
+      - MYSQL_DATABASE=relatos_db
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - backend-network
+
+networks:
+  backend-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
